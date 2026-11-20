@@ -16,8 +16,8 @@
 
 ## Package Integrity & Cryptography
 - **Archive**: `toolocal_redact-0.3.0.tar.gz`
-- **SHA-256**: `c01258c4f22dbf38963e1ad4fd206b0413b35a268c852efb03bec88b85e158e9`
-- **SHA-512**: `4a1fbaa0cef1578310e1a0c6ab1035891dcc583e9381e39855a75824ea49316dc01533d5f61bc6762df95896a4b233a5e7871ec7e7f886d06d97ad429df41aa5`
+- **SHA-256**: `f1d760cb3be14ca2bc88a1bcc5b14b8ca268ae4f12faecb6c7ebe0e53918aa5a`
+- **SHA-512**: `20693922faa2ca85b13dee22e3c99ba9b56ab1ff18e11b41bcc6d08998627a5303efac81336b6cbf29d294bd299243ba302f72ba3118a8191dd3c07826df721c`
 - **RSA-SHA512 Signature**: See `toolocal_redact-0.3.0.tar.gz.sig`
 
 ## Installation

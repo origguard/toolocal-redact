@@ -21,3 +21,5 @@ submission-metadata.json
 banc-essai/.env
 banc-essai/app/
 banc-essai/trace-instances.txt
+
+dist-marque/

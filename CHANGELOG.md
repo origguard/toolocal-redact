@@ -2,6 +2,15 @@
 
 ## 0.3.0 — 2026-11-10
 
+### Un IBAN est noirci en entier
+- **Defaut corrige avant publication.** Le motif des IBAN couvrait 24 caracteres au plus : un IBAN francais (27) gardait ses trois derniers chiffres lisibles, et un IBAN neerlandais de 18 caracteres n etait pas reconnu. Constate le 2026-11-14 sur un apercu.
+- Les IBAN sont maintenant trouves par `src/engine/iban.js` : la longueur est lue dans le code du pays, la cle de controle (modulo 97) confirme, et le noir s arrete au dernier caractere. Un IBAN mal recopie ou d un pays absent de la table reste couvert par un repli sur sa forme.
+- Limite : un IBAN ecrit en minuscules et coupe par des espaces n est pas reconnu. Test ajoute (`test/iban.test.mjs`).
+- L encadre des limites dit desormais de verifier chaque numero dans l apercu : s il n est pas encadre de rouge en entier, l ecrire dans les termes exactement comme dans le document, ou tracer la zone a la main.
+
+### Le decompte des zones est un nombre d occurrences
+- Un passage pris par deux motifs (un IBAN est aussi une suite de chiffres pour le motif des telephones) etait compte deux fois : un document de 360 occurrences annoncait 720 zones. Les correspondances qui se chevauchent sont maintenant reunies avant d etre comptees et noircies. La reunion couvre tout ce que couvrait chacune : rien n est moins noirci.
+
 ### Aller-retour WebDAV par le client officiel
 - L'acces WebDAV passe par `getClient()` de `@nextcloud/files` v4 au lieu d'URL ecrites a la main. Quatre defauts de la 0.2.1 disparaissent : l'adresse DAV absolue qui echouait sur une instance installee dans un sous-dossier ; `encodeURI()` qui laissait passer `#` et `?` et tronquait un nom de fichier ; le PUT qui ecrasait sans prevenir une version caviardee anterieure ; et `fileList.reload()`, l'API de l'ancienne app Fichiers, a cause de laquelle le fichier etait enregistre mais n'apparaissait pas depuis Nextcloud 28 — l'utilisateur croyait a un echec.
 - Le nom de sortie est calcule avant ecriture et `overwrite: false` sert de second filet. Une version caviardee deja verifiee et transmise n'est jamais remplacee en silence.

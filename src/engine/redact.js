@@ -10,6 +10,7 @@ import { PDFDocument } from 'pdf-lib'
 
 // Inclusion du moteur PDF.js autonome
 import '../vendor/pdf.min.js'
+import { trouverIban } from './iban.js'
 
 /**
  * Motifs réglementaires et RGPD prédéfinis.
@@ -20,8 +21,9 @@ export const PRESET_PATTERNS = {
     /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/gi,
     // Téléphones (formats FR, INT, US)
     /(?:(?:\+|00)\d{1,3}[\s.-]?)?(?:\(?0\d\)?[\s.-]?)?\d{2}[\s.-]?\d{2}[\s.-]?\d{2}[\s.-]?\d{2}/g,
-    // IBAN
-    /[A-Z]{2}\d{2}[\s-]?[A-Z0-9]{4}[\s-]?[A-Z0-9]{4}[\s-]?[A-Z0-9]{4}[\s-]?[A-Z0-9]{4}[\s-]?[A-Z0-9]{0,4}/gi,
+    // Les IBAN ne sont pas ici : un motif ne peut pas en connaître la fin.
+    // Ils sont trouvés par trouverIban (src/engine/iban.js), qui lit la
+    // longueur dans le code du pays et vérifie la clé de contrôle.
     // Cartes bancaires (Visa, Mastercard, etc.)
     /\b(?:\d{4}[\s-]?){3}\d{4}\b/g,
     // Numéro de sécurité sociale / NIR (France: 13 ou 15 chiffres)
@@ -213,6 +215,34 @@ export function etendueHorizontale(texte, largeur, debut, fin) {
 }
 
 /**
+ * Réunit les correspondances qui se chevauchent dans le texte d'une page.
+ * Deux correspondances qui se touchent sans se chevaucher restent distinctes.
+ *
+ * @param {Array<{ index: number, fin: number, label?: string }>} correspondances Début (inclus) et fin (exclue)
+ * @returns {Array<{ index: number, fin: number, label?: string }>} Dans l'ordre du texte, sans chevauchement
+ */
+export function fusionnerCorrespondances(correspondances) {
+  if (!Array.isArray(correspondances)) throw new TypeError('Liste de correspondances attendue.')
+  for (const c of correspondances) {
+    if (!c || !Number.isInteger(c.index) || !Number.isInteger(c.fin) || c.index < 0 || c.fin <= c.index) {
+      throw new RangeError('Correspondance sans étendue valide.')
+    }
+  }
+  const triees = correspondances.map((c) => ({ index: c.index, fin: c.fin, label: c.label }))
+    .sort((a, b) => a.index - b.index || b.fin - a.fin)
+  const reunies = []
+  for (const c of triees) {
+    const derniere = reunies[reunies.length - 1]
+    if (derniere && c.index < derniere.fin) {
+      derniere.fin = Math.max(derniere.fin, c.fin)
+    } else {
+      reunies.push(c)
+    }
+  }
+  return reunies
+}
+
+/**
  * Calcule l'ensemble des boîtes de caviardage pour une page donnée
  * en fonction des termes recherchés et des profils activés.
  *
@@ -281,22 +311,43 @@ export function calculateTextMatchBoxes(page, vp, textMap, options = {}) {
         label: 'GDPR / PII',
       })
     }
+    patternsToSearch.push({ trouver: trouverIban, label: 'GDPR / PII' })
   }
 
   const boxes = []
   const pageNum = page.pageNumber
+  const trouvees = []
 
-  for (const { re, label } of patternsToSearch) {
-    re.lastIndex = 0
-    let match
-    while ((match = re.exec(fullText)) !== null) {
-      if (match[0].length === 0) {
-        re.lastIndex++
-        continue
+  for (const { re, trouver, label } of patternsToSearch) {
+    // Un motif rend ses correspondances par exec ; un détecteur (les IBAN)
+    // rend directement des positions. Les deux sont mis sous la même forme.
+    const correspondances = []
+    if (typeof trouver === 'function') {
+      for (const t of trouver(fullText)) {
+        correspondances.push({ index: t.index, 0: fullText.slice(t.index, t.index + t.length) })
       }
+    } else {
+      re.lastIndex = 0
+      let trouve
+      while ((trouve = re.exec(fullText)) !== null) {
+        if (trouve[0].length === 0) {
+          re.lastIndex++
+          continue
+        }
+        correspondances.push(trouve)
+      }
+    }
+    for (const c of correspondances) trouvees.push({ index: c.index, fin: c.index + c[0].length, label })
+  }
 
-      const matchStart = match.index
-      const matchEnd = match.index + match[0].length
+  // Un même passage peut être pris par deux motifs (un IBAN est aussi une
+  // suite de chiffres pour le motif des téléphones). Les correspondances qui
+  // se chevauchent sont réunies : une occurrence donne une zone, pas deux, et
+  // le décompte affiché redevient un nombre d'occurrences. La réunion couvre
+  // tout ce que couvrait chacune : rien n'est moins noirci.
+  {
+    for (const { index: matchStart, fin: matchEnd, label } of fusionnerCorrespondances(trouvees)) {
+      const match = { 0: fullText.slice(matchStart, matchEnd) }
 
       // Trouver tous les textItems impliqués dans cette correspondance
       const matchedItems = new Map()

@@ -344,6 +344,7 @@ async function presentEditor(bytes) {
               <ul>
                 <li><strong>${L(`Recherche littérale :`, `Literal search:`)}</strong> ${L(`un nom abrégé ou coupé en fin de ligne passe.`, `an abbreviated name, or one split across two lines, is missed.`)}</li>
                 <li><strong>${L(`Pas d'OCR :`, `No OCR:`)}</strong> ${L(`un texte présent seulement en image (page scannée, photo, tampon) n'est pas détecté.`, `text that exists only as an image (scanned page, photo, stamp) is not detected.`)}</li>
+                <li><strong>${L(`Vérifiez chaque numéro dans l'aperçu :`, `Check every number in the preview:`)}</strong> ${L(`si un IBAN, un téléphone ou tout autre numéro n'est pas encadré de rouge en entier, écrivez-le dans « Termes à caviarder » exactement comme dans le document, ou tracez la zone à la main.`, `if an IBAN, a phone number or any other number is not outlined in red in full, type it under “Terms to redact” exactly as it appears in the document, or draw the area by hand.`)}</li>
                 <li><strong>${L(`L'outil ne juge pas,`, `The tool does not judge:`)}</strong> ${L(`il applique vos règles.`, `it applies your rules.`)}</li>
                 <li><strong>${L(`Relecture humaine indispensable`, `Human review is essential`)}</strong> ${L(`avant toute transmission.`, `before anything is sent.`)}</li>
                 <li>${L(`Le jeu de test est le nôtre : vos documents réels peuvent présenter des cas non rencontrés.`, `The test set is ours: your real documents may contain cases we have not met.`)}</li>
